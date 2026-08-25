@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS tickets;
+DROP TABLE IF EXISTS events;
+DROP TABLE IF EXISTS users;
+
+DROP TYPE IF EXISTS ticket_status;
+DROP TYPE IF EXISTS event_status;
+DROP TYPE IF EXISTS user_role;
