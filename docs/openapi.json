@@ -23,6 +23,10 @@
         "bearerFormat": "JWT"
       }
     },
+    "parameters": {
+      "PageParam": { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+      "LimitParam": { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+    },
     "schemas": {
       "Error": {
         "type": "object",
@@ -126,6 +130,30 @@
           "checked_in_at": { "type": "string", "format": "date-time", "nullable": true },
           "created_at": { "type": "string", "format": "date-time" }
         }
+      },
+      "PaginatedUsers": {
+        "type": "object",
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/User" } },
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" }
+        }
+      },
+      "PaginatedEvents": {
+        "type": "object",
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Event" } },
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" }
+        }
+      },
+      "PaginatedTickets": {
+        "type": "object",
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Ticket" } },
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" }
+        }
       }
     },
     "responses": {
@@ -175,7 +203,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Log in and obtain a JWT",
-        "description": "Public. Returns a bearer token valid for 24h.",
+        "description": "Public. Returns a bearer token valid for 24h. Rate limited to 5 requests per minute per client IP.",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
@@ -186,7 +214,8 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "description": "Invalid email or password", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "401": { "description": "Invalid email or password", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "description": "Too many login attempts, try again later", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
         }
       }
     },
@@ -194,7 +223,7 @@
       "post": {
         "tags": ["Users"],
         "summary": "Register a new user",
-        "description": "Public. Role is always set to USER server-side, regardless of any role passed in the body.",
+        "description": "Public. Role is always set to USER server-side, regardless of any role passed in the body. Rate limited to 5 requests per minute per client IP.",
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterUserRequest" } } }
@@ -205,7 +234,8 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "409": { "$ref": "#/components/responses/Conflict" }
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "description": "Too many registration attempts, try again later", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
         }
       },
       "get": {
@@ -213,10 +243,14 @@
         "summary": "List users",
         "description": "Requires the users:manage permission (ADMIN).",
         "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/PageParam" },
+          { "$ref": "#/components/parameters/LimitParam" }
+        ],
         "responses": {
           "200": {
-            "description": "List of users",
-            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/User" } } } }
+            "description": "Paginated list of users",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedUsers" } } }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
@@ -278,10 +312,14 @@
         "summary": "List a user's tickets",
         "description": "Requires authentication. A user may only list their own tickets unless they have the tickets:manage permission (ADMIN).",
         "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/PageParam" },
+          { "$ref": "#/components/parameters/LimitParam" }
+        ],
         "responses": {
           "200": {
-            "description": "List of tickets",
-            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Ticket" } } } }
+            "description": "Paginated list of tickets",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedTickets" } } }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
@@ -308,12 +346,14 @@
       "get": {
         "tags": ["Events"],
         "summary": "List events",
-        "description": "Public.",
+        "description": "Public. Responses are cached in-memory for 30s (cache is cleared whenever an event or ticket write occurs).",
         "parameters": [
-          { "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] } }
+          { "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] } },
+          { "$ref": "#/components/parameters/PageParam" },
+          { "$ref": "#/components/parameters/LimitParam" }
         ],
         "responses": {
-          "200": { "description": "List of events", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Event" } } } } },
+          "200": { "description": "Paginated list of events", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedEvents" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" }
         }
       }
@@ -325,7 +365,7 @@
       "get": {
         "tags": ["Events"],
         "summary": "Get an event by id",
-        "description": "Public.",
+        "description": "Public. Responses are cached in-memory for 30s (cache is cleared whenever an event or ticket write occurs).",
         "responses": {
           "200": { "description": "Event", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
           "404": { "$ref": "#/components/responses/NotFound" }
@@ -370,8 +410,12 @@
         "summary": "List an event's tickets",
         "description": "Requires the events:manage permission (ADMIN, PANITIA).",
         "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/PageParam" },
+          { "$ref": "#/components/parameters/LimitParam" }
+        ],
         "responses": {
-          "200": { "description": "List of tickets", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Ticket" } } } } },
+          "200": { "description": "Paginated list of tickets", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedTickets" } } } },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }
@@ -400,8 +444,12 @@
         "summary": "List all tickets",
         "description": "Requires the tickets:manage permission (ADMIN).",
         "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/PageParam" },
+          { "$ref": "#/components/parameters/LimitParam" }
+        ],
         "responses": {
-          "200": { "description": "List of tickets", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Ticket" } } } } },
+          "200": { "description": "Paginated list of tickets", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedTickets" } } } },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }
