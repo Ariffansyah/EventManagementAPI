@@ -6,7 +6,7 @@ A REST API for managing events, users, and ticket registrations, built with Go a
 
 - **Events** — CRUD with quota tracking, registration counts, and status workflow (`DRAFT`, `PUBLISHED`, `CANCELLED`, `COMPLETED`)
 - **Users** — registration and login with Argon2id password hashing and JWT bearer auth
-- **Role-based access control** — `ADMIN`, `PANITIA`, `USER` roles mapped to fine-grained permissions, checked fresh from the database on every request (a role change takes effect immediately, no re-login needed)
+- **Role-based access control** — `ADMIN`, `PANITIA`, `USER` roles mapped to fine-grained permissions
 - **Tickets** — registration, check-in, and cancellation, with quota enforcement and ownership checks (users can only act on their own tickets unless they hold a manage permission)
 - **Validation** — request bodies validated with clear, field-level error messages
 - **Centralized error handling** — Postgres errors (not found, unique violations, foreign key violations, check constraints, malformed UUIDs) mapped to consistent JSON responses and HTTP status codes
@@ -89,7 +89,3 @@ A REST API for managing events, users, and ticket registrations, built with Go a
 ## API documentation
 
 Full API documentation — every endpoint, request/response schema, auth requirements, and status codes — is served as interactive Swagger UI at [`/docs`](http://localhost:8080/docs) once the server is running (raw OpenAPI spec at `/docs/openapi.json`).
-
-## License
-
-No license specified.
