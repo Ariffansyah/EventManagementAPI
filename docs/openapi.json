@@ -2,19 +2,19 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Event Management API",
-    "version": "1.0.0",
-    "description": "Go + Gin API for managing events, users, and tickets, backed by Postgres."
+    "version": "1.1.0",
+    "description": "Go + Gin API for managing events, users, and tickets, backed by Postgres.\n\n### Authentication\n\nRegister via `POST /api/v1/users`, then `POST /api/v1/auth/login` to obtain a JWT (valid 24h). Click **Authorize** above and paste the token to try the protected endpoints.\n\n### Roles\n\nRegistration always creates a `USER`. Elevated roles are assigned by an `ADMIN` via `PUT /api/v1/users/{id}`.\n\n| Role | Permissions |\n|---|---|\n| `USER` | `events:view`, `tickets:view_own` |\n| `PANITIA` | + `events:manage`, `tickets:checkin` |\n| `ADMIN` | + `users:manage`, `tickets:manage` |\n\n### Ticket check-in\n\nPrefer `POST /api/v1/tickets/checkin`, which validates a scanned QR token against the event it was issued for. Check-in is a single atomic statement, so concurrent scans of the same ticket produce exactly one check-in and the rest receive `409`."
   },
   "servers": [
-    { "url": "http://localhost:8080", "description": "Local" },
-    { "url": "https://eventapi.arpthef.my.id", "description": "production" }
+    { "url": "https://eventapi.arpthef.my.id", "description": "Production" },
+    { "url": "http://localhost:8080", "description": "Local development" }
   ],
   "tags": [
-    { "name": "System" },
-    { "name": "Auth" },
-    { "name": "Users" },
-    { "name": "Events" },
-    { "name": "Tickets" }
+    { "name": "System", "description": "Liveness and database connectivity" },
+    { "name": "Auth", "description": "Login and JWT issuance" },
+    { "name": "Users", "description": "Registration and user administration" },
+    { "name": "Events", "description": "Event CRUD, quota and participant listing" },
+    { "name": "Tickets", "description": "Registration, QR check-in and cancellation" }
   ],
   "components": {
     "securitySchemes": {
