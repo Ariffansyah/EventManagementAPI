@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -64,6 +65,7 @@ func (h *Handlers) CreateEvent(c *gin.Context) {
 		return
 	}
 
+	h.EventCache.Clear()
 	c.JSON(http.StatusCreated, e)
 }
 
@@ -74,16 +76,23 @@ func (h *Handlers) ListEvents(c *gin.Context) {
 		return
 	}
 
+	limit, offset, page := paginate(c)
+	cacheKey := "list:" + status + ":" + c.Query("page") + ":" + c.Query("limit")
+	if cached, ok := h.EventCache.Get(cacheKey); ok {
+		c.Data(http.StatusOK, "application/json; charset=utf-8", cached)
+		return
+	}
+
 	var rows pgx.Rows
 	var err error
 	if status != "" {
 		rows, err = h.Pool.Query(c.Request.Context(),
 			`SELECT id, title, description, quota, registered_count, event_date, status, created_at
-			 FROM events WHERE status = $1 ORDER BY event_date`, status)
+			 FROM events WHERE status = $1 ORDER BY event_date LIMIT $2 OFFSET $3`, status, limit, offset)
 	} else {
 		rows, err = h.Pool.Query(c.Request.Context(),
 			`SELECT id, title, description, quota, registered_count, event_date, status, created_at
-			 FROM events ORDER BY event_date`)
+			 FROM events ORDER BY event_date LIMIT $1 OFFSET $2`, limit, offset)
 	}
 	if err != nil {
 		handleDBError(c, err)
@@ -105,10 +114,22 @@ func (h *Handlers) ListEvents(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, events)
+	body, err := json.Marshal(gin.H{"data": events, "page": page, "limit": limit})
+	if err != nil {
+		handleDBError(c, err)
+		return
+	}
+	h.EventCache.Set(cacheKey, body)
+	c.Data(http.StatusOK, "application/json; charset=utf-8", body)
 }
 
 func (h *Handlers) GetEvent(c *gin.Context) {
+	cacheKey := "get:" + c.Param("id")
+	if cached, ok := h.EventCache.Get(cacheKey); ok {
+		c.Data(http.StatusOK, "application/json; charset=utf-8", cached)
+		return
+	}
+
 	var e models.Event
 	err := h.Pool.QueryRow(c.Request.Context(),
 		`SELECT id, title, description, quota, registered_count, event_date, status, created_at
@@ -119,7 +140,13 @@ func (h *Handlers) GetEvent(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, e)
+	body, err := json.Marshal(e)
+	if err != nil {
+		handleDBError(c, err)
+		return
+	}
+	h.EventCache.Set(cacheKey, body)
+	c.Data(http.StatusOK, "application/json; charset=utf-8", body)
 }
 
 func (h *Handlers) UpdateEvent(c *gin.Context) {
@@ -145,6 +172,7 @@ func (h *Handlers) UpdateEvent(c *gin.Context) {
 		return
 	}
 
+	h.EventCache.Clear()
 	c.JSON(http.StatusOK, e)
 }
 
@@ -159,13 +187,15 @@ func (h *Handlers) DeleteEvent(c *gin.Context) {
 		return
 	}
 
+	h.EventCache.Clear()
 	c.Status(http.StatusNoContent)
 }
 
 func (h *Handlers) ListEventTickets(c *gin.Context) {
+	limit, offset, page := paginate(c)
 	rows, err := h.Pool.Query(c.Request.Context(),
 		`SELECT id, event_id, user_id, ticket_code, status, qr_token, checked_in_at, created_at
-		 FROM tickets WHERE event_id = $1 ORDER BY created_at DESC`, c.Param("id"))
+		 FROM tickets WHERE event_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`, c.Param("id"), limit, offset)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -178,5 +208,5 @@ func (h *Handlers) ListEventTickets(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, tickets)
+	paginatedResponse(c, tickets, limit, page)
 }

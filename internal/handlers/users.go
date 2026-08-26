@@ -5,16 +5,16 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/Ariffansyah/EventManagementAPI/internal/models"
+	"github.com/Ariffansyah/EventManagementAPI/internal/password"
 	"github.com/Ariffansyah/EventManagementAPI/internal/rbac"
 )
 
 type registerUserRequest struct {
 	Name     string `json:"name" binding:"required,min=2,max=100"`
 	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=8,max=72"`
+	Password string `json:"password" binding:"required,min=8,max=128"`
 }
 
 type updateUserRequest struct {
@@ -30,7 +30,7 @@ func (h *Handlers) CreateUser(c *gin.Context) {
 	}
 	body.Email = strings.ToLower(strings.TrimSpace(body.Email))
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(body.Password), bcrypt.DefaultCost)
+	hash, err := password.Hash(body.Password)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
@@ -40,7 +40,7 @@ func (h *Handlers) CreateUser(c *gin.Context) {
 	err = h.Pool.QueryRow(c.Request.Context(),
 		`INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'USER')
 		 RETURNING id, name, email, role, created_at`,
-		body.Name, body.Email, string(hash),
+		body.Name, body.Email, hash,
 	).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.CreatedAt)
 	if err != nil {
 		handleDBError(c, err)
@@ -51,8 +51,9 @@ func (h *Handlers) CreateUser(c *gin.Context) {
 }
 
 func (h *Handlers) ListUsers(c *gin.Context) {
+	limit, offset, page := paginate(c)
 	rows, err := h.Pool.Query(c.Request.Context(),
-		`SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC`)
+		`SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -73,7 +74,7 @@ func (h *Handlers) ListUsers(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, users)
+	paginatedResponse(c, users, limit, page)
 }
 
 func (h *Handlers) GetUser(c *gin.Context) {
@@ -131,9 +132,10 @@ func (h *Handlers) ListUserTickets(c *gin.Context) {
 		return
 	}
 
+	limit, offset, page := paginate(c)
 	rows, err := h.Pool.Query(c.Request.Context(),
 		`SELECT id, event_id, user_id, ticket_code, status, qr_token, checked_in_at, created_at
-		 FROM tickets WHERE user_id = $1 ORDER BY created_at DESC`, id)
+		 FROM tickets WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`, id, limit, offset)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -146,5 +148,5 @@ func (h *Handlers) ListUserTickets(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, tickets)
+	paginatedResponse(c, tickets, limit, page)
 }

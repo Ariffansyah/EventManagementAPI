@@ -103,13 +103,15 @@ func (h *Handlers) CreateTicket(c *gin.Context) {
 		return
 	}
 
+	h.EventCache.Clear()
 	c.JSON(http.StatusCreated, t)
 }
 
 func (h *Handlers) ListTickets(c *gin.Context) {
+	limit, offset, page := paginate(c)
 	rows, err := h.Pool.Query(c.Request.Context(),
 		`SELECT id, event_id, user_id, ticket_code, status, qr_token, checked_in_at, created_at
-		 FROM tickets ORDER BY created_at DESC`)
+		 FROM tickets ORDER BY created_at DESC LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		handleDBError(c, err)
 		return
@@ -122,7 +124,7 @@ func (h *Handlers) ListTickets(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, tickets)
+	paginatedResponse(c, tickets, limit, page)
 }
 
 func (h *Handlers) GetTicket(c *gin.Context) {
@@ -217,5 +219,6 @@ func (h *Handlers) CancelTicket(c *gin.Context) {
 		return
 	}
 
+	h.EventCache.Clear()
 	c.Status(http.StatusNoContent)
 }

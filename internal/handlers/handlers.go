@@ -3,21 +3,33 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ariffansyah/EventManagementAPI/internal/cache"
 	"github.com/Ariffansyah/EventManagementAPI/internal/rbac"
 )
 
+const (
+	defaultPageLimit = 20
+	maxPageLimit     = 100
+)
+
 type Handlers struct {
-	Pool *pgxpool.Pool
+	Pool       *pgxpool.Pool
+	EventCache *cache.Cache
 }
 
 func New(pool *pgxpool.Pool) *Handlers {
-	return &Handlers{Pool: pool}
+	return &Handlers{
+		Pool:       pool,
+		EventCache: cache.New(30 * time.Second),
+	}
 }
 
 func bindJSON(c *gin.Context, obj any) bool {
@@ -65,4 +77,26 @@ func currentRole(c *gin.Context) rbac.Role {
 	v, _ := c.Get("role")
 	role, _ := v.(rbac.Role)
 	return role
+}
+
+func paginate(c *gin.Context) (limit, offset, page int) {
+	limit = defaultPageLimit
+	if v, err := strconv.Atoi(c.Query("limit")); err == nil && v > 0 {
+		limit = v
+	}
+	if limit > maxPageLimit {
+		limit = maxPageLimit
+	}
+
+	page = 1
+	if v, err := strconv.Atoi(c.Query("page")); err == nil && v > 0 {
+		page = v
+	}
+
+	offset = (page - 1) * limit
+	return limit, offset, page
+}
+
+func paginatedResponse(c *gin.Context, data any, limit, page int) {
+	c.JSON(http.StatusOK, gin.H{"data": data, "page": page, "limit": limit})
 }

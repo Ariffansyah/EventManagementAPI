@@ -10,9 +10,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/Ariffansyah/EventManagementAPI/internal/middleware"
+	"github.com/Ariffansyah/EventManagementAPI/internal/password"
 )
 
 type loginRequest struct {
@@ -40,7 +40,8 @@ func (h *Handlers) Login(c *gin.Context) {
 		return
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(body.Password)); err != nil {
+	ok, err := password.Verify(passwordHash, body.Password)
+	if err != nil || !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 		return
 	}
