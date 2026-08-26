@@ -18,3 +18,7 @@ Basic Go + [Gin](https://gin-gonic.com/) API setup, connected to [Supabase](http
    ```bash
    curl localhost:8080/health
    ```
+
+## API documentation
+
+Full API documentation (endpoints, request/response schemas, auth) is served as interactive Swagger UI at [`/docs`](http://localhost:8080/docs) once the server is running.

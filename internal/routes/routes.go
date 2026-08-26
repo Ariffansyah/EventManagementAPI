@@ -29,10 +29,16 @@ func NewRouter(pool *pgxpool.Pool) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "database": "connected"})
 	})
 
+	r.StaticFile("/docs/openapi.json", "./docs/openapi.json")
+	r.StaticFile("/docs", "./docs/swagger.html")
+
 	h := handlers.New(pool)
-	auth := middleware.RequireAuth()
+	auth := middleware.RequireAuth(pool)
 
 	v1 := r.Group("/api/v1")
+
+	authGroup := v1.Group("/auth")
+	authGroup.POST("/login", h.Login)
 
 	users := v1.Group("/users")
 	users.POST("", h.CreateUser)
