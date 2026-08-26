@@ -6,7 +6,8 @@
     "description": "Go + Gin API for managing events, users, and tickets, backed by Postgres."
   },
   "servers": [
-    { "url": "http://localhost:8080", "description": "Local" }
+    { "url": "http://localhost:8080", "description": "Local" },
+    { "url": "https://eventapi.arpthef.my.id", "description": "production" }
   ],
   "tags": [
     { "name": "System" },
@@ -24,8 +25,23 @@
       }
     },
     "parameters": {
-      "PageParam": { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-      "LimitParam": { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+      "PageParam": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "LimitParam": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      }
     },
     "schemas": {
       "Error": {
@@ -64,7 +80,10 @@
       "LoginResponse": {
         "type": "object",
         "properties": {
-          "token": { "type": "string", "description": "JWT bearer token, valid for 24h" }
+          "token": {
+            "type": "string",
+            "description": "JWT bearer token, valid for 24h"
+          }
         }
       },
       "UpdateUserRequest": {
@@ -85,7 +104,10 @@
           "quota": { "type": "integer", "minimum": 0 },
           "registered_count": { "type": "integer", "minimum": 0 },
           "event_date": { "type": "string", "format": "date-time" },
-          "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]
+          },
           "created_at": { "type": "string", "format": "date-time" }
         }
       },
@@ -96,8 +118,16 @@
           "title": { "type": "string", "minLength": 3, "maxLength": 200 },
           "description": { "type": "string", "maxLength": 2000 },
           "quota": { "type": "integer", "minimum": 0 },
-          "event_date": { "type": "string", "format": "date-time", "description": "Must be in the future" },
-          "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"], "default": "DRAFT" }
+          "event_date": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Must be in the future"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"],
+            "default": "DRAFT"
+          }
         }
       },
       "UpdateEventRequest": {
@@ -108,7 +138,10 @@
           "description": { "type": "string", "maxLength": 2000 },
           "quota": { "type": "integer", "minimum": 0 },
           "event_date": { "type": "string", "format": "date-time" },
-          "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] }
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]
+          }
         }
       },
       "CreateTicketRequest": {
@@ -125,16 +158,26 @@
           "event_id": { "type": "string", "format": "uuid" },
           "user_id": { "type": "string", "format": "uuid" },
           "ticket_code": { "type": "string" },
-          "status": { "type": "string", "enum": ["CONFIRMED", "ATTENDED", "CANCELLED"] },
+          "status": {
+            "type": "string",
+            "enum": ["CONFIRMED", "ATTENDED", "CANCELLED"]
+          },
           "qr_token": { "type": "string" },
-          "checked_in_at": { "type": "string", "format": "date-time", "nullable": true },
+          "checked_in_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "created_at": { "type": "string", "format": "date-time" }
         }
       },
       "PaginatedUsers": {
         "type": "object",
         "properties": {
-          "data": { "type": "array", "items": { "$ref": "#/components/schemas/User" } },
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/User" }
+          },
           "page": { "type": "integer" },
           "limit": { "type": "integer" }
         }
@@ -142,7 +185,10 @@
       "PaginatedEvents": {
         "type": "object",
         "properties": {
-          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Event" } },
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Event" }
+          },
           "page": { "type": "integer" },
           "limit": { "type": "integer" }
         }
@@ -150,7 +196,10 @@
       "PaginatedTickets": {
         "type": "object",
         "properties": {
-          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Ticket" } },
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Ticket" }
+          },
           "page": { "type": "integer" },
           "limit": { "type": "integer" }
         }
@@ -159,23 +208,43 @@
     "responses": {
       "BadRequest": {
         "description": "Validation failed or malformed request",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
       },
       "Unauthorized": {
         "description": "Missing or invalid bearer token",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
       },
       "Forbidden": {
         "description": "Authenticated but missing the required permission",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
       },
       "NotFound": {
         "description": "Resource not found",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
       },
       "Conflict": {
         "description": "Conflict, e.g. duplicate email",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
       }
     }
   },
@@ -206,16 +275,38 @@
         "description": "Public. Returns a bearer token valid for 24h. Rate limited to 5 requests per minute per client IP.",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "Login successful",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LoginResponse" }
+              }
+            }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "description": "Invalid email or password", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-          "429": { "description": "Too many login attempts, try again later", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "401": {
+            "description": "Invalid email or password",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many login attempts, try again later",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
         }
       }
     },
@@ -226,16 +317,31 @@
         "description": "Public. Role is always set to USER server-side, regardless of any role passed in the body. Rate limited to 5 requests per minute per client IP.",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterUserRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterUserRequest" }
+            }
+          }
         },
         "responses": {
           "201": {
             "description": "User created",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "409": { "$ref": "#/components/responses/Conflict" },
-          "429": { "description": "Too many registration attempts, try again later", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "429": {
+            "description": "Too many registration attempts, try again later",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
         }
       },
       "get": {
@@ -250,7 +356,11 @@
         "responses": {
           "200": {
             "description": "Paginated list of users",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedUsers" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedUsers" }
+              }
+            }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
@@ -259,7 +369,12 @@
     },
     "/api/v1/users/{id}": {
       "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
       ],
       "get": {
         "tags": ["Users"],
@@ -267,7 +382,14 @@
         "description": "Requires the users:manage permission (ADMIN).",
         "security": [{ "bearerAuth": [] }],
         "responses": {
-          "200": { "description": "User", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "200": {
+            "description": "User",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
@@ -280,10 +402,21 @@
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateUserRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateUserRequest" }
+            }
+          }
         },
         "responses": {
-          "200": { "description": "Updated user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "200": {
+            "description": "Updated user",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
@@ -305,7 +438,12 @@
     },
     "/api/v1/users/{id}/tickets": {
       "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
       ],
       "get": {
         "tags": ["Users"],
@@ -319,7 +457,11 @@
         "responses": {
           "200": {
             "description": "Paginated list of tickets",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedTickets" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedTickets" }
+              }
+            }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
@@ -334,10 +476,21 @@
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateEventRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateEventRequest" }
+            }
+          }
         },
         "responses": {
-          "201": { "description": "Event created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+          "201": {
+            "description": "Event created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Event" }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
@@ -348,26 +501,53 @@
         "summary": "List events",
         "description": "Public. Responses are cached in-memory for 30s (cache is cleared whenever an event or ticket write occurs).",
         "parameters": [
-          { "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] } },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]
+            }
+          },
           { "$ref": "#/components/parameters/PageParam" },
           { "$ref": "#/components/parameters/LimitParam" }
         ],
         "responses": {
-          "200": { "description": "Paginated list of events", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedEvents" } } } },
+          "200": {
+            "description": "Paginated list of events",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedEvents" }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/BadRequest" }
         }
       }
     },
     "/api/v1/events/{id}": {
       "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
       ],
       "get": {
         "tags": ["Events"],
         "summary": "Get an event by id",
         "description": "Public. Responses are cached in-memory for 30s (cache is cleared whenever an event or ticket write occurs).",
         "responses": {
-          "200": { "description": "Event", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+          "200": {
+            "description": "Event",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Event" }
+              }
+            }
+          },
           "404": { "$ref": "#/components/responses/NotFound" }
         }
       },
@@ -378,10 +558,21 @@
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateEventRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateEventRequest" }
+            }
+          }
         },
         "responses": {
-          "200": { "description": "Updated event", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+          "200": {
+            "description": "Updated event",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Event" }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
@@ -403,7 +594,12 @@
     },
     "/api/v1/events/{id}/tickets": {
       "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
       ],
       "get": {
         "tags": ["Events"],
@@ -415,7 +611,14 @@
           { "$ref": "#/components/parameters/LimitParam" }
         ],
         "responses": {
-          "200": { "description": "Paginated list of tickets", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedTickets" } } } },
+          "200": {
+            "description": "Paginated list of tickets",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedTickets" }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }
@@ -429,14 +632,32 @@
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateTicketRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTicketRequest" }
+            }
+          }
         },
         "responses": {
-          "201": { "description": "Ticket created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } } } },
+          "201": {
+            "description": "Ticket created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ticket" }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "description": "Event is not open for registration or is fully booked", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "409": {
+            "description": "Event is not open for registration or is fully booked",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
         }
       },
       "get": {
@@ -449,7 +670,14 @@
           { "$ref": "#/components/parameters/LimitParam" }
         ],
         "responses": {
-          "200": { "description": "Paginated list of tickets", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaginatedTickets" } } } },
+          "200": {
+            "description": "Paginated list of tickets",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedTickets" }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }
@@ -457,7 +685,12 @@
     },
     "/api/v1/tickets/{id}": {
       "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
       ],
       "get": {
         "tags": ["Tickets"],
@@ -465,7 +698,14 @@
         "description": "Requires authentication. A user may only fetch their own ticket unless they have the tickets:manage permission (ADMIN).",
         "security": [{ "bearerAuth": [] }],
         "responses": {
-          "200": { "description": "Ticket", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } } } },
+          "200": {
+            "description": "Ticket",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ticket" }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
@@ -481,13 +721,25 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "description": "Ticket already cancelled", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "409": {
+            "description": "Ticket already cancelled",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
         }
       }
     },
     "/api/v1/tickets/{id}/checkin": {
       "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
       ],
       "post": {
         "tags": ["Tickets"],
@@ -495,11 +747,25 @@
         "description": "Requires the tickets:checkin permission (ADMIN, PANITIA). Only succeeds if the ticket is currently CONFIRMED.",
         "security": [{ "bearerAuth": [] }],
         "responses": {
-          "200": { "description": "Ticket checked in", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } } } },
+          "200": {
+            "description": "Ticket checked in",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ticket" }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
-          "409": { "description": "Ticket is not eligible for check-in", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "409": {
+            "description": "Ticket is not eligible for check-in",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
         }
       }
     }
