@@ -151,6 +151,22 @@
           "event_id": { "type": "string", "format": "uuid" }
         }
       },
+      "QRCheckInRequest": {
+        "type": "object",
+        "required": ["event_id", "qr_token"],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The event the scanner is checking in for"
+          },
+          "qr_token": {
+            "type": "string",
+            "description": "32-character hex token encoded in the ticket QR code",
+            "example": "9f2c1a7e4b8d0c635a1e7f4b2d8c0a69"
+          }
+        }
+      },
       "Ticket": {
         "type": "object",
         "properties": {
@@ -683,6 +699,51 @@
         }
       }
     },
+    "/api/v1/tickets/checkin": {
+      "post": {
+        "tags": ["Tickets"],
+        "summary": "Check in a ticket by scanned QR token",
+        "description": "Requires the tickets:checkin permission (ADMIN, PANITIA). The QR token is what proves the holder has the ticket, and the check-in is scoped to event_id so a token cannot be redeemed at another event's gate. The check-in is a single atomic statement, so concurrent scans of the same ticket produce exactly one check-in.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/QRCheckInRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checked in",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Ticket" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": {
+            "description": "No ticket matches the token",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "409": {
+            "description": "Already checked in, cancelled, for a different event, or the event is cancelled",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tickets/{id}": {
       "parameters": [
         {
@@ -722,7 +783,7 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": {
-            "description": "Ticket already cancelled",
+            "description": "Ticket is not eligible for cancellation (already cancelled, or already checked in)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" }
@@ -743,8 +804,8 @@
       ],
       "post": {
         "tags": ["Tickets"],
-        "summary": "Check in a ticket",
-        "description": "Requires the tickets:checkin permission (ADMIN, PANITIA). Only succeeds if the ticket is currently CONFIRMED.",
+        "summary": "Check in a ticket by id (manual fallback)",
+        "description": "Requires the tickets:checkin permission (ADMIN, PANITIA). Manual fallback for when a QR code will not scan; prefer POST /api/v1/tickets/checkin, which verifies the QR token and that the ticket belongs to the event. Only succeeds if the ticket is currently CONFIRMED.",
         "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": {

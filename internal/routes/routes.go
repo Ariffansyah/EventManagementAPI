@@ -62,6 +62,7 @@ func NewRouter(pool *pgxpool.Pool) *gin.Engine {
 	tickets.POST("", auth, h.CreateTicket)
 	tickets.GET("", auth, middleware.RequirePermission(rbac.PermissionManageTickets), h.ListTickets)
 	tickets.GET("/:id", auth, h.GetTicket)
+	tickets.POST("/checkin", auth, middleware.RequirePermission(rbac.PermissionCheckInTickets), h.CheckInTicketByQR)
 	tickets.POST("/:id/checkin", auth, middleware.RequirePermission(rbac.PermissionCheckInTickets), h.CheckInTicket)
 	tickets.DELETE("/:id", auth, h.CancelTicket)
 

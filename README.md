@@ -7,7 +7,8 @@ A REST API for managing events, users, and ticket registrations, built with Go a
 - **Events** — CRUD with quota tracking, registration counts, and status workflow (`DRAFT`, `PUBLISHED`, `CANCELLED`, `COMPLETED`)
 - **Users** — registration and login with Argon2id password hashing and JWT bearer auth
 - **Role-based access control** — `ADMIN`, `PANITIA`, `USER` roles mapped to fine-grained permissions
-- **Tickets** — registration, check-in, and cancellation, with quota enforcement and ownership checks (users can only act on their own tickets unless they hold a manage permission)
+- **Tickets** — registration, QR check-in, and cancellation, with quota enforcement and ownership checks (users can only act on their own tickets unless they hold a manage permission)
+- **QR check-in** — each ticket carries a random 128-bit token; scanning it checks the holder in, scoped to the event being scanned for, and a second scan is rejected
 - **Validation** — request bodies validated with clear, field-level error messages
 - **Centralized error handling** — Postgres errors (not found, unique violations, foreign key violations, check constraints, malformed UUIDs) mapped to consistent JSON responses and HTTP status codes
 - **Rate limiting** — login and registration limited per client IP, backed by Postgres so limits hold across multiple server instances

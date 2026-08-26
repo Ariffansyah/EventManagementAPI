@@ -82,6 +82,7 @@ func (h *Handlers) ListEvents(c *gin.Context) {
 		c.Data(http.StatusOK, "application/json; charset=utf-8", cached)
 		return
 	}
+	cacheVersion := h.EventCache.Version()
 
 	var rows pgx.Rows
 	var err error
@@ -119,7 +120,7 @@ func (h *Handlers) ListEvents(c *gin.Context) {
 		handleDBError(c, err)
 		return
 	}
-	h.EventCache.Set(cacheKey, body)
+	h.EventCache.Set(cacheKey, body, cacheVersion)
 	c.Data(http.StatusOK, "application/json; charset=utf-8", body)
 }
 
@@ -129,6 +130,7 @@ func (h *Handlers) GetEvent(c *gin.Context) {
 		c.Data(http.StatusOK, "application/json; charset=utf-8", cached)
 		return
 	}
+	cacheVersion := h.EventCache.Version()
 
 	var e models.Event
 	err := h.Pool.QueryRow(c.Request.Context(),
@@ -145,7 +147,7 @@ func (h *Handlers) GetEvent(c *gin.Context) {
 		handleDBError(c, err)
 		return
 	}
-	h.EventCache.Set(cacheKey, body)
+	h.EventCache.Set(cacheKey, body, cacheVersion)
 	c.Data(http.StatusOK, "application/json; charset=utf-8", body)
 }
 
