@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,6 +15,7 @@ import (
 func NewRouter(pool *pgxpool.Pool) *gin.Engine {
 	r := gin.New()
 	r.Use(middleware.Recovery())
+	r.Use(middleware.RequestID())
 	r.Use(middleware.Logger())
 	r.Use(middleware.CORS())
 
@@ -38,10 +40,10 @@ func NewRouter(pool *pgxpool.Pool) *gin.Engine {
 	v1 := r.Group("/api/v1")
 
 	authGroup := v1.Group("/auth")
-	authGroup.POST("/login", h.Login)
+	authGroup.POST("/login", middleware.RateLimit(pool, "login", 5, time.Minute), h.Login)
 
 	users := v1.Group("/users")
-	users.POST("", h.CreateUser)
+	users.POST("", middleware.RateLimit(pool, "register", 5, time.Minute), h.CreateUser)
 	users.GET("", auth, middleware.RequirePermission(rbac.PermissionManageUsers), h.ListUsers)
 	users.GET("/:id", auth, middleware.RequirePermission(rbac.PermissionManageUsers), h.GetUser)
 	users.PUT("/:id", auth, middleware.RequirePermission(rbac.PermissionManageUsers), h.UpdateUser)
