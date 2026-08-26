@@ -19,6 +19,10 @@ func main() {
 		log.Fatal("DATABASE_URL is not set")
 	}
 
+	if os.Getenv("JWT_SECRET") == "" {
+		log.Fatal("JWT_SECRET is not set")
+	}
+
 	pool, err := database.Connect(context.Background(), dsn)
 	if err != nil {
 		log.Fatalf("database connection failed: %v", err)
